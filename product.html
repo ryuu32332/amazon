@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyShop — Product</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <div id="header"></div>
+  <div class="container">
+    <div id="product"></div>
+  </div>
+  <div id="footer"></div>
+
+  <script>
+    document.getElementById('header').innerHTML = headerHTML();
+    document.getElementById('footer').innerHTML = footerHTML();
+
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get('id');
+    const p = Store.findProduct(id);
+    const el = document.getElementById('product');
+
+    if (!p) {
+      el.innerHTML = '<p>Product not found.</p>';
+    } else {
+      el.innerHTML = `
+        <div class="product-layout">
+          <div><img src="${p.image}" alt=""></div>
+          <div>
+            <h2>${p.title}</h2>
+            <div class="rating">★ ${p.rating.toFixed(1)}</div>
+            <p class="price" style="font-size:24px; margin: 8px 0;">${Store.kyat(p.price)}</p>
+            <p>Category: <strong>${p.category}</strong></p>
+            <p>In stock: <strong>${p.stock}</strong></p>
+            <div style="display:flex; gap:12px; align-items:center; margin: 12px 0;">
+              <input id="qty" type="number" class="qty-input" value="1" min="1" max="${p.stock}">
+              <button id="add" class="btn">Add to cart</button>
+            </div>
+            <p style="color:#6b7280">Free shipping for orders &gt; 100,000 Ks</p>
+          </div>
+        </div>`;
+
+      document.getElementById('add').addEventListener('click', () => {
+        const qty = parseInt(document.getElementById('qty').value || '1', 10);
+        Store.addToCart(p.id, qty);
+      });
+    }
+  </script>
+</body>
+</html>

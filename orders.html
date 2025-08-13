@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyShop — Orders</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <div id="header"></div>
+  <div class="container">
+    <h2>Orders</h2>
+    <div id="notice"></div>
+    <div id="orders"></div>
+  </div>
+  <div id="footer"></div>
+
+  <script>
+    document.getElementById('header').innerHTML = headerHTML();
+    document.getElementById('footer').innerHTML = footerHTML();
+
+    const ordersEl = document.getElementById('orders');
+    const url = new URL(window.location.href);
+    const placed = url.searchParams.get('placed');
+    if (placed) {
+      document.getElementById('notice').innerHTML = '<p style="padding:12px; background:#ecfeff; border:1px solid #a5f3fc; border-radius:8px;">Order <strong>' + placed + '</strong> placed successfully.</p>';
+    }
+
+    function render() {
+      const orders = Store.getOrders();
+      if (orders.length === 0) {
+        ordersEl.innerHTML = '<p>No orders yet.</p>';
+        return;
+      }
+      ordersEl.innerHTML = orders.map(o => {
+        const date = new Date(o.createdAt);
+        const itemsHtml = o.items.map(i => {
+          const p = Store.findProduct(i.id);
+          return `<li>${p.title} × ${i.qty} — <strong>${Store.kyat(p.price * i.qty)}</strong></li>`;
+        }).join('');
+        return `<article class="card">
+          <div style="display:flex; justify-content:space-between; align-items:start; gap:12px;">
+            <div>
+              <div style="font-weight:700;">Order ${o.id}</div>
+              <div style="color:#6b7280; font-size:14px;">${date.toLocaleString()}</div>
+              <div style="margin-top:8px;">
+                <div><strong>Name:</strong> ${o.customer.name}</div>
+                <div><strong>Phone:</strong> ${o.customer.phone}</div>
+                <div><strong>Address:</strong> ${o.customer.address}</div>
+                <div><strong>Payment:</strong> ${o.paymentMethod}</div>
+              </div>
+            </div>
+            <div class="summary" style="min-width:260px;">
+              <div style="display:flex; justify-content:space-between;"><span>Subtotal</span><strong>${Store.kyat(o.subtotal)}</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>Shipping</span><strong>${Store.kyat(o.shipping)}</strong></div>
+              <div style="display:flex; justify-content:space-between; font-size:18px;"><span>Total</span><strong>${Store.kyat(o.total)}</strong></div>
+            </div>
+          </div>
+          <ul style="margin-top:12px;">${itemsHtml}</ul>
+        </article>`;
+      }).join('');
+    }
+    render();
+  </script>
+</body>
+</html>

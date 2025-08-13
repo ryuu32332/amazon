@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyShop — Cart</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <div id="header"></div>
+  <div class="container">
+    <h2>Your Cart</h2>
+    <div id="cartWrap"></div>
+  </div>
+  <div id="footer"></div>
+
+  <script>
+    document.getElementById('header').innerHTML = headerHTML();
+    document.getElementById('footer').innerHTML = footerHTML();
+
+    function render() {
+      const cart = Store.getCart();
+      const products = Store.getProducts();
+      if (cart.length === 0) {
+        document.getElementById('cartWrap').innerHTML = '<p>Your cart is empty.</p>';
+        return;
+      }
+      const rows = cart.map(i => {
+        const p = products.find(pp => pp.id === i.id);
+        const line = p.price * i.qty;
+        return `<tr>
+          <td style="display:flex; gap:12px; align-items:center;">
+            <img src="${p.image}" alt="" style="width:72px; height:72px; object-fit:cover; border-radius:8px;">
+            <div>
+              <div style="font-weight:600">${p.title}</div>
+              <div class="muted">${p.category}</div>
+            </div>
+          </td>
+          <td>${Store.kyat(p.price)}</td>
+          <td>
+            <input type="number" min="1" value="${i.qty}" style="width:80px" data-qty="${p.id}">
+          </td>
+          <td>${Store.kyat(line)}</td>
+          <td><button class="btn danger" data-remove="${p.id}">Remove</button></td>
+        </tr>`;
+      }).join('');
+
+      const t = Store.cartTotals();
+      document.getElementById('cartWrap').innerHTML = `
+        <table class="table">
+          <thead>
+            <tr><th>Item</th><th>Price</th><th>Qty</th><th>Line total</th><th></th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div style="display:grid; grid-template-columns: 1fr 320px; gap: 16px; margin-top: 16px;">
+          <div></div>
+          <div class="summary">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span>Subtotal</span><strong>${Store.kyat(t.subtotal)}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+              <span>Shipping</span><strong>${Store.kyat(t.shipping)}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:18px;">
+              <span>Total</span><strong>${Store.kyat(t.total)}</strong>
+            </div>
+            <a href="checkout.html" class="btn" style="margin-top:12px; display:block; text-align:center;">Proceed to Checkout</a>
+          </div>
+        </div>`;
+
+      document.querySelectorAll('[data-qty]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const qty = Math.max(1, parseInt(inp.value || '1', 10));
+          Store.updateCartQty(inp.dataset.qty, qty);
+          render();
+        });
+      });
+      document.querySelectorAll('[data-remove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          Store.removeFromCart(btn.dataset.remove);
+          render();
+        });
+      });
+    }
+    render();
+  </script>
+</body>
+</html>

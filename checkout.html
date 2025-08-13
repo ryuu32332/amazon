@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyShop — Checkout</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <div id="header"></div>
+  <div class="container">
+    <h2>Checkout</h2>
+    <div style="display:grid; grid-template-columns: 1fr 360px; gap: 16px;">
+      <form id="form" class="form">
+        <div>
+          <label>Full name</label>
+          <input class="input" name="name" required placeholder="Your name">
+        </div>
+        <div>
+          <label>Phone (KPay/WavePay)</label>
+          <input class="input" name="phone" required placeholder="09 ...">
+        </div>
+        <div>
+          <label>Address</label>
+          <textarea class="textarea" name="address" rows="3" required placeholder="Street, township, city"></textarea>
+        </div>
+        <div>
+          <label>Payment method</label>
+          <select class="select" name="paymentMethod" required>
+            <option value="KPay">KPay</option>
+            <option value="WavePay">WavePay</option>
+            <option value="COD">Cash on Delivery</option>
+          </select>
+        </div>
+        <button class="btn" type="submit">Place order</button>
+      </form>
+      <div id="summary" class="summary"></div>
+    </div>
+  </div>
+  <div id="footer"></div>
+
+  <script>
+    document.getElementById('header').innerHTML = headerHTML();
+    document.getElementById('footer').innerHTML = footerHTML();
+
+    function renderSummary() {
+      const t = Store.cartTotals();
+      document.getElementById('summary').innerHTML = `
+        <h3>Order Summary</h3>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span>Subtotal</span><strong>${Store.kyat(t.subtotal)}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+          <span>Shipping</span><strong>${Store.kyat(t.shipping)}</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:18px;">
+          <span>Total</span><strong>${Store.kyat(t.total)}</strong>
+        </div>`;
+    }
+    renderSummary();
+
+    document.getElementById('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      const data = Object.fromEntries(fd.entries());
+      try {
+        const order = Store.placeOrder(data);
+        window.location.href = 'orders.html?placed=' + order.id;
+      } catch(err) {
+        alert(err.message);
+      }
+    });
+  </script>
+</body>
+</html>

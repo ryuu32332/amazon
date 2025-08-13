@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MyShop — Home</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <div id="header"></div>
+  <div class="container">
+    <div class="grid">
+      <aside class="sidebar">
+        <h3>Categories</h3>
+        <div id="categoryList" class="filter-group"></div>
+        <button id="clearFilters">Clear filters</button>
+      </aside>
+      <section class="content">
+        <div class="toolbar">
+          <div><strong id="resultCount">0</strong> results</div>
+          <select id="sort" class="select">
+            <option value="relevance">Sort: Relevance</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="rating-desc">Rating</option>
+          </select>
+        </div>
+        <div id="products" class="products"></div>
+      </section>
+    </div>
+  </div>
+  <div id="footer"></div>
+
+  <script>
+    document.getElementById('header').innerHTML = headerHTML();
+    document.getElementById('footer').innerHTML = footerHTML();
+
+    const url = new URL(window.location.href);
+    let query = url.searchParams.get('q') || '';
+    const searchInput = document.getElementById('globalSearch');
+    if (searchInput) searchInput.value = query;
+
+    const categories = Array.from(new Set(Store.getProducts().map(p => p.category))).sort();
+    const categoryList = document.getElementById('categoryList');
+    const activeCats = new Set();
+
+    function renderCategories() {
+      categoryList.innerHTML = categories.map(cat => {
+        const id = 'cat_' + cat.replace(/\W+/g, '_');
+        const checked = activeCats.has(cat) ? 'checked' : '';
+        return `<label style="display:flex; gap:8px; align-items:center; margin:6px 0;">
+          <input type="checkbox" id="${id}" value="${cat}" ${checked}> ${cat}
+        </label>`;
+      }).join('');
+      categories.forEach(cat => {
+        const id = 'cat_' + cat.replace(/\W+/g, '_');
+        const el = document.getElementById(id);
+        el.addEventListener('change', () => {
+          if (el.checked) activeCats.add(cat); else activeCats.delete(cat);
+          renderProducts();
+        });
+      });
+    }
+
+    function sortProducts(list) {
+      const val = document.getElementById('sort').value;
+      if (val === 'price-asc') list.sort((a,b) => a.price - b.price);
+      if (val === 'price-desc') list.sort((a,b) => b.price - a.price);
+      if (val === 'rating-desc') list.sort((a,b) => b.rating - a.rating);
+      return list;
+    }
+
+    function renderProducts() {
+      const prodEl = document.getElementById('products');
+      let list = Store.getProducts();
+
+      if (query) {
+        const q = query.toLowerCase();
+        list = list.filter(p => (p.title + ' ' + p.category).toLowerCase().includes(q));
+      }
+      if (activeCats.size > 0) {
+        list = list.filter(p => activeCats.has(p.category));
+      }
+      list = sortProducts(list);
+
+      document.getElementById('resultCount').textContent = list.length;
+      prodEl.innerHTML = list.map(p => `
+        <article class="card">
+          <a href="product.html?id=${p.id}"><img src="${p.image}" alt=""></a>
+          <h4><a href="product.html?id=${p.id}" style="text-decoration:none; color:inherit;">${p.title}</a></h4>
+          <div class="rating">★ ${p.rating.toFixed(1)}</div>
+          <div class="price">${Store.kyat(p.price)}</div>
+          <div style="display:flex; gap:8px;">
+            <a class="btn" href="product.html?id=${p.id}">View</a>
+            <button class="btn secondary" data-add="${p.id}">Add to cart</button>
+          </div>
+        </article>`).join('');
+
+      document.querySelectorAll('[data-add]').forEach(btn => {
+        btn.addEventListener('click', () => Store.addToCart(btn.dataset.add, 1));
+      });
+    }
+
+    document.getElementById('sort').addEventListener('change', renderProducts);
+    document.getElementById('clearFilters').addEventListener('click', () => {
+      activeCats.clear();
+      renderCategories();
+      renderProducts();
+    });
+
+    renderCategories();
+    renderProducts();
+  </script>
+</body>
+</html>
